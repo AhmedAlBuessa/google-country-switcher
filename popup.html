@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root {
+      --bg: #101418;
+      --panel: #1a2027;
+      --text: #e8edf2;
+      --muted: #8a97a5;
+      --accent: #4a9eff;
+      --border: #2a333d;
+      --hover: #223042;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      width: 300px;
+      font: 13px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    header h1 { font-size: 13px; font-weight: 600; letter-spacing: 0.2px; }
+    .status { font-size: 11px; color: var(--muted); }
+    .status.on { color: var(--accent); }
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 7px 8px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    select:focus, input[type="text"]:focus { outline: 1px solid var(--accent); }
+
+    /* Searchable country combobox */
+    .combo { position: relative; }
+    .combo-input { cursor: text; }
+    .combo-list {
+      position: absolute;
+      left: 0; right: 0;
+      top: calc(100% + 4px);
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      z-index: 20;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .combo-list.open { display: block; }
+    .combo-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+    .combo-item .code {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .combo-item:hover,
+    .combo-item.active { background: var(--hover); }
+    .combo-empty { padding: 9px; color: var(--muted); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .toggle-row span { font-weight: 500; }
+    .hint { margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .hint b { color: var(--text); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Google Country Switcher</h1>
+    <div class="status" id="status">Off</div>
+  </header>
+
+  <label for="country-input">Country</label>
+  <div class="combo">
+    <input type="text" id="country-input" class="combo-input"
+           placeholder="Search countries…" autocomplete="off" spellcheck="false" />
+    <div class="combo-list" id="country-list"></div>
+  </div>
+
+  <label for="language">Interface language</label>
+  <select id="language"></select>
+
+  <label for="city">City-level targeting (optional)</label>
+  <select id="city">
+    <option value="">Country only</option>
+  </select>
+
+  <label class="toggle-row" for="enabled">
+    <input type="checkbox" id="enabled" />
+    <span>Rewrite my Google searches</span>
+  </label>
+
+  <p class="hint">
+    While on, every search on <b>google.com</b> in this browser returns results
+    for the selected country. Changes apply to your next search.
+  </p>
+
+  <script src="countries.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "manifest_version": 2,
+  "name": "Google Country Switcher",
+  "version": "1.2",
+  "description": "Pick a country and every Google search in this browser is rewritten to return that country's results (gl / hl / uule parameters).",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "storage",
+    "*://www.google.com/*",
+    "*://google.com/*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_title": "Google Country Switcher",
+    "default_icon": "icon.svg"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "google-country-switcher@vpn-gamma.local",
+      "strict_min_version": "115.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}

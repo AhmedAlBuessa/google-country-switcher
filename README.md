@@ -1,8 +1,8 @@
 # Google Country Switcher
 
-A lightweight Firefox extension that lets you see **Google search results from any country, in any language, from your normal browser** — no VPN required, no URL editing, no third-party website.
+A lightweight browser extension for **Firefox, Chrome and Microsoft Edge** that lets you see **Google search results from any country, in any language, from your normal browser** — no VPN required, no URL editing, no third-party website.
 
-Pick a country from the toolbar popup, tick one checkbox, and every Google search you make is transparently rewritten before it leaves the browser so that Google returns results as if you were searching from that country.
+Pick a country from the toolbar popup, flip one switch, and every Google search you make is transparently rewritten before it leaves the browser so that Google returns results as if you were searching from that country.
 
 ---
 
@@ -16,6 +16,7 @@ Pick a country from the toolbar popup, tick one checkbox, and every Google searc
 6. [Installation](#installation)
    - [Temporary install (testing)](#temporary-install-testing)
    - [Permanent install](#permanent-install)
+   - [Chrome and Edge](#chrome-and-edge)
 7. [Usage](#usage)
 8. [Adding or editing countries and cities](#adding-or-editing-countries-and-cities)
 9. [The uule parameter explained](#the-uule-parameter-explained)
@@ -31,7 +32,7 @@ Pick a country from the toolbar popup, tick one checkbox, and every Google searc
 
 Google localizes search results heavily. The same query returns different rankings, different ads, different news, and different local features depending on which country Google believes you are in. Normally that "belief" comes from your IP address and your account settings, and Google removed the built-in "change location" search filter years ago.
 
-This extension restores that ability, directly inside your own Firefox:
+This extension restores that ability, directly inside your own browser:
 
 - **SEO / rank checking** — see how a site ranks in different markets.
 - **Research & news** — compare how a topic is presented across countries.
@@ -40,7 +41,7 @@ This extension restores that ability, directly inside your own Firefox:
 
 ## How it works (the technical story)
 
-The extension uses Firefox's `webRequest` API with **blocking mode**, which allows it to intercept a request *before* it is sent and redirect it to a modified URL.
+The Firefox version uses Firefox's `webRequest` API with **blocking mode**, which allows it to intercept a request *before* it is sent and redirect it to a modified URL.
 
 The flow for every search:
 
@@ -55,6 +56,10 @@ The flow for every search:
 6. Firefox transparently follows the redirect. Google receives the modified request and renders the results page for the chosen country. You never see the intermediate step.
 
 Settings live in `browser.storage.local` and are picked up instantly by the background script through a `storage.onChanged` listener — no restart needed when you switch countries. The toolbar icon shows a badge with the active country code (e.g. `FR`) whenever the switcher is on.
+
+**Chrome and Edge** (Manifest V3) don't let extensions rewrite requests from a script, so the Chromium version (`chromium/background.js`) does the same job with a `declarativeNetRequest` rule instead. Whenever you change a setting, it replaces a single redirect rule that matches `google.com/search?q=…` (main frame only) and adds or replaces `gl`, `hl`, `uule` and `pws` in the query string. The browser applies the rule itself, and skips any redirect whose result equals the original URL, which is what prevents loops. When the switcher is off, the rule is removed.
+
+**Stale location cleanup:** Google can remember a `uule` location in a `UULE` cookie. Whenever the extension stops sending a city (you switch it off, or pick "Country only"), both versions delete that cookie from `google.com` in every cookie store, including private and incognito windows, so an old location doesn't keep shaping your results.
 
 **Important:** nothing about your network traffic changes. No proxy, no VPN, no IP change. Only the query string of the search URL is modified.
 
@@ -73,22 +78,43 @@ Note: the old country-specific domains (`google.fr`, `google.co.uk`, …) no lon
 
 ```
 google-country-switcher/
-├── manifest.json    # Extension manifest (MV2 — fully supported by Firefox)
-├── background.js    # Request interception, URL rewriting, uule encoding, badge
-├── popup.html       # Toolbar popup UI (searchable country combobox + selects)
-├── popup.js         # Popup logic: searchable country picker, dropdowns, saving
-├── countries.js     # Data: ~192 countries with gl codes, languages, cities
-├── icon.svg         # Toolbar icon
-└── README.md        # This file
+├── manifest.json        # Firefox manifest (MV2 — fully supported by Firefox)
+├── background.js        # Firefox: request interception, URL rewriting, uule encoding, badge
+├── popup.html           # Toolbar popup UI, shared by all browsers
+├── popup.js             # Popup logic: searchable country picker, dropdowns, saving (shared)
+├── countries.js         # Data: ~192 countries with gl codes, languages, cities (shared)
+├── icon.svg             # Firefox toolbar icon
+├── chromium/
+│   ├── manifest.json    # Chrome / Edge manifest (MV3)
+│   ├── background.js    # Chrome / Edge: declarativeNetRequest rule, badge, cookie cleanup
+│   └── icons/           # PNG icons (Chrome and Edge don't accept SVG icons)
+├── build.sh             # Builds both packages into dist/
+└── README.md            # This file
 ```
 
-- **`manifest.json`** requests four permissions: `webRequest` + `webRequestBlocking` (to intercept and redirect), `storage` (to save your settings), and host access to `google.com` (the only site it can touch). It also carries the `browser_specific_settings.gecko` block (the add-on `id`, minimum Firefox version, and the `data_collection_permissions` declaration Mozilla now requires).
+- **`manifest.json`** requests these permissions: `webRequest` + `webRequestBlocking` (to intercept and redirect), `storage` (to save your settings), `cookies` (to delete Google's `UULE` location cookie), and host access to `google.com` (the only site it can touch). It also carries the `browser_specific_settings.gecko` block (the add-on `id`, minimum Firefox version, and the `data_collection_permissions` declaration Mozilla now requires).
 - **`background.js`** contains the single `onBeforeRequest` listener and the `buildUule()` encoder. ~90 lines, no dependencies.
+- **`chromium/manifest.json`** requests `declarativeNetRequestWithHostAccess` (to redirect searches), `storage`, `cookies`, and host access to `google.com` only.
 - **`countries.js`** is a plain array — this is the file you edit to add countries or cities.
 
 ## Packaging (building the .zip / .xpi)
 
-A Firefox extension is just a ZIP archive of its source files with a `manifest.json` at the **top level** of the archive. There is no compiler and no build step — the files you see are the files that ship.
+A browser extension is just a ZIP archive of its source files with a `manifest.json` at the **top level** of the archive. There is no compiler — the files you see are the files that ship.
+
+### Quick way: `build.sh`
+
+On macOS or Linux, run:
+
+```bash
+./build.sh
+```
+
+It builds both packages into `dist/`:
+
+- `dist/google-country-switcher-firefox.zip` for Firefox (unpacked copy in `dist/firefox/`)
+- `dist/google-country-switcher-chromium.zip` for Chrome and Edge (unpacked copy in `dist/chromium/`)
+
+The rest of this section explains how to build the Firefox package by hand, for example on Windows.
 
 ### The one rule that trips everyone up
 
@@ -169,24 +195,7 @@ This unsigned `.xpi` installs **only** in Firefox Developer Edition, Nightly, or
 
 ### Bump the version on every rebuild
 
-Mozilla rejects a re-upload that reuses an existing version number. Before you re-zip after any change, increment `"version"` in `manifest.json` (e.g. `1.1` → `1.2`). Semantic-ish is fine; it just has to be higher than the last one you uploaded.
-
-### One-liner build script (optional)
-
-Drop this in `build.sh` so packaging is a single command:
-
-```bash
-#!/usr/bin/env bash
-set -e
-cd "$(dirname "$0")"
-rm -f google-country-switcher.zip
-zip -r google-country-switcher.zip \
-  manifest.json background.js popup.html popup.js countries.js icon.svg
-echo "Built google-country-switcher.zip"
-unzip -l google-country-switcher.zip
-```
-
-Then `chmod +x build.sh` once, and run `./build.sh` whenever you want a fresh package.
+Mozilla rejects a re-upload that reuses an existing version number, and so do the Chrome Web Store and Edge Add-ons. Before you re-zip after any change, increment `"version"` in `manifest.json` and `chromium/manifest.json` (e.g. `1.2` → `1.3`). Semantic-ish is fine; it just has to be higher than the last one you uploaded.
 
 ## Installation
 
@@ -220,18 +229,30 @@ These builds allow unsigned extensions:
 2. Build the archive and rename it to `google-country-switcher.xpi`
 3. Open the `.xpi` in Firefox and confirm the install.
 
+### Chrome and Edge
+
+Chrome and Edge install extensions from an unpacked folder:
+
+1. Run `./build.sh` (or download `google-country-switcher-chromium.zip` from the [latest release](https://github.com/AhmedAlBuessa/google-country-switcher/releases/latest) and unzip it).
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
+3. Turn on **Developer mode** (top right in Chrome, left sidebar in Edge).
+4. Click **Load unpacked** and select the `dist/chromium` folder (or the folder you unzipped).
+5. Pin the globe icon from the extensions (puzzle piece) menu so it stays in the toolbar.
+
+Keep the folder where it is: the browser loads the extension from it every time it starts. To publish it for everyone instead, upload the same zip to the [Chrome Web Store](https://chrome.google.com/webstore/devconsole) or [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/).
+
 ## Usage
 
 1. Click the globe icon in the toolbar.
 2. **Country** — start typing to filter the ~192-country list (matches on country name or code), then click or press Enter to pick. Arrow keys navigate; Esc cancels.
 3. **Interface language** — auto-populated with sensible options for that country; change it if you want, e.g., German results with an English UI.
 4. **City-level targeting** (optional) — pick a city for tighter localization, or leave "Country only".
-5. Tick **"Rewrite my Google searches"**.
+5. Turn on the **Rewrite my searches** switch.
 6. Search Google normally. The toolbar badge shows the active country code.
 
-Changes apply to your **next** search — no need to reload anything. Untick the checkbox to go back to normal.
+Changes apply to your **next** search — no need to reload anything. Turn the switch off to go back to normal.
 
-**Tip:** use a Private Browsing window if you also want to exclude your Google account's saved location and history from influencing results (the extension already sends `pws=0`, but a logged-out window is the cleanest baseline). Note that for the extension to work in Private Browsing you must allow it: `about:addons` → Google Country Switcher → "Run in Private Windows" → Allow.
+**Tip:** use a Private Browsing window if you also want to exclude your Google account's saved location and history from influencing results (the extension already sends `pws=0`, but a logged-out window is the cleanest baseline). Note that for the extension to work in Private Browsing you must allow it: `about:addons` → Google Country Switcher → "Run in Private Windows" → Allow. In Chrome and Edge: open the extension's **Details** and turn on **Allow in Incognito** (Chrome) or **Allow in InPrivate** (Edge).
 
 ## Adding or editing countries and cities
 
@@ -329,19 +350,20 @@ The canonical name probably doesn't match Google's geotargets database exactly. 
 **Google shows a consent page or captcha.**
 Unrelated to the extension — Google sometimes challenges unusual traffic. Solve it once and continue.
 
-**Search still shows results from my real area after disabling.**
-Google may have stored a location in its `UULE` cookie during use. Clear cookies for `google.com` once. (Automatic cookie cleanup on disable is on the roadmap.)
+**Results still show the old city after switching off.**
+The extension deletes Google's `UULE` location cookie when you switch it off or pick "Country only". If you used a version older than 1.3, clear cookies for `google.com` once.
 
 ## Privacy
 
 - The extension talks to **no server**. There is no telemetry, no analytics, no external requests of any kind.
 - It only has permission to touch `google.com` URLs, and only reads/modifies the search URL's query string.
-- Your settings (country/language/city/on-off) are stored locally in `browser.storage.local` and never leave your machine.
+- Its only use of cookies is deleting Google's `UULE` location cookie on `google.com`. It never reads or sends any other cookie.
+- Your settings (country/language/city/on-off) are stored locally in the extension's own storage (`storage.local`) and never leave your machine.
 
 ## Roadmap / ideas
 
-- [ ] Delete Google's `UULE` cookie automatically when the switcher is disabled (prevents a stale spoofed location from lingering)
+- [x] Delete Google's `UULE` cookie automatically when the switcher is disabled (prevents a stale spoofed location from lingering)
 - [ ] Keyboard shortcut to toggle on/off and cycle through favorite countries
-- [ ] Chrome / Edge support (Manifest V3 port using `declarativeNetRequest`)
+- [x] Chrome / Edge support (Manifest V3 port using `declarativeNetRequest`)
 - [ ] Searchable city picker backed by a larger geotargets list
 - [ ] Per-tab country (different tabs, different countries simultaneously)

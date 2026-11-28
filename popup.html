@@ -2,133 +2,279 @@
 <html>
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
   <style>
     :root {
-      --bg: #101418;
-      --panel: #1a2027;
-      --text: #e8edf2;
-      --muted: #8a97a5;
-      --accent: #4a9eff;
-      --border: #2a333d;
-      --hover: #223042;
+      --bg: #ffffff;
+      --surface: #f5f7fa;
+      --surface-hover: #eef1f5;
+      --border: #e1e5eb;
+      --border-strong: #cfd5dd;
+      --text: #15191e;
+      --muted: #67707c;
+      --accent: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --on-accent: #ffffff;
+      --track-off: #c4cad3;
+      --shadow: 0 10px 30px rgba(16, 24, 40, 0.14);
     }
-    * { box-sizing: border-box; margin: 0; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111418;
+        --surface: #1a1e24;
+        --surface-hover: #222831;
+        --border: #272d36;
+        --border-strong: #353d48;
+        --text: #e7eaee;
+        --muted: #8d96a3;
+        --accent: #5b9cff;
+        --accent-soft: rgba(91, 156, 255, 0.14);
+        --on-accent: #0b1320;
+        --track-off: #3a424d;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      width: 300px;
-      font: 13px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+      width: 320px;
+      font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 14px;
+      -webkit-font-smoothing: antialiased;
     }
+
+    /* ---------- header ---------- */
     header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
     }
-    header h1 { font-size: 13px; font-weight: 600; letter-spacing: 0.2px; }
-    .status { font-size: 11px; color: var(--muted); }
-    .status.on { color: var(--accent); }
-    label {
-      display: block;
+    .logo {
+      width: 28px; height: 28px;
+      flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .title { flex: 1; min-width: 0; }
+    .title h1 { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .title p { font-size: 11.5px; color: var(--muted); }
+    .pill {
+      flex: none;
       font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
       color: var(--muted);
-      margin: 10px 0 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
     }
+    .pill.on {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+
+    main { padding: 14px 16px 16px; }
+
+    /* ---------- master switch ---------- */
+    .switch-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .switch-card:hover { background: var(--surface-hover); }
+    .switch-card.on { border-color: var(--accent); background: var(--accent-soft); }
+    .switch-text { flex: 1; min-width: 0; }
+    .switch-text strong { display: block; font-size: 13px; font-weight: 600; }
+    .switch-text span { display: block; font-size: 12px; color: var(--muted); }
+
+    .switch {
+      appearance: none;
+      -webkit-appearance: none;
+      flex: none;
+      position: relative;
+      width: 36px; height: 20px;
+      border-radius: 999px;
+      background: var(--track-off);
+      cursor: pointer;
+      transition: background-color 0.18s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::after { transform: translateX(16px); }
+    .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ---------- fields ---------- */
+    .field { margin-top: 14px; }
+    .field > label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field-hint { font-weight: 400; opacity: 0.8; }
+
     select, input[type="text"] {
       width: 100%;
-      padding: 7px 8px;
-      background: var(--panel);
+      height: 36px;
+      padding: 0 10px;
+      background: var(--bg);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    select:focus, input[type="text"]:focus { outline: 1px solid var(--accent); }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 30px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%2367707c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+    select option { background: var(--bg); color: var(--text); }
+    select:hover, input[type="text"]:hover { border-color: var(--muted); }
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
 
-    /* Searchable country combobox */
+    /* ---------- searchable country combobox ---------- */
     .combo { position: relative; }
-    .combo-input { cursor: text; }
+    .combo-input { padding-left: 32px !important; }
+    .combo-icon {
+      position: absolute;
+      left: 10px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
     .combo-list {
       position: absolute;
       left: 0; right: 0;
       top: calc(100% + 4px);
-      max-height: 240px;
+      max-height: 220px;
       overflow-y: auto;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      padding: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
       z-index: 20;
       display: none;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
     .combo-list.open { display: block; }
     .combo-item {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
-      padding: 7px 9px;
-      cursor: pointer;
-    }
-    .combo-item .code {
-      color: var(--muted);
-      font-size: 11px;
-      text-transform: uppercase;
-    }
-    .combo-item:hover,
-    .combo-item.active { background: var(--hover); }
-    .combo-empty { padding: 9px; color: var(--muted); }
-
-    .toggle-row {
-      display: flex;
       align-items: center;
       gap: 8px;
-      margin-top: 14px;
-      padding: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      padding: 7px 8px;
+      border-radius: 6px;
       cursor: pointer;
-      user-select: none;
     }
-    .toggle-row input { accent-color: var(--accent); width: 16px; height: 16px; }
-    .toggle-row span { font-weight: 500; }
-    .hint { margin-top: 10px; font-size: 11px; color: var(--muted); }
-    .hint b { color: var(--text); font-weight: 600; }
+    .combo-item:hover { background: var(--surface-hover); }
+    .combo-item.active { background: var(--accent-soft); color: var(--accent); }
+    .combo-item .code {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .combo-empty { padding: 10px 8px; color: var(--muted); }
+
+    footer {
+      padding: 10px 16px 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    footer b { color: var(--text); font-weight: 600; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>Google Country Switcher</h1>
-    <div class="status" id="status">Off</div>
+    <div class="logo" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+    </div>
+    <div class="title">
+      <h1>Country Switcher</h1>
+      <p>for Google Search</p>
+    </div>
+    <div class="pill" id="status">Off</div>
   </header>
 
-  <label for="country-input">Country</label>
-  <div class="combo">
-    <input type="text" id="country-input" class="combo-input"
-           placeholder="Search countries…" autocomplete="off" spellcheck="false" />
-    <div class="combo-list" id="country-list"></div>
-  </div>
+  <main>
+    <label class="switch-card" id="switch-card" for="enabled">
+      <div class="switch-text">
+        <strong>Rewrite my searches</strong>
+        <span id="switch-desc">Searches are not changed</span>
+      </div>
+      <input type="checkbox" role="switch" class="switch" id="enabled" />
+    </label>
 
-  <label for="language">Interface language</label>
-  <select id="language"></select>
+    <div class="field">
+      <label for="country-input">Country</label>
+      <div class="combo">
+        <svg class="combo-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input type="text" id="country-input" class="combo-input"
+               placeholder="Search countries…" autocomplete="off" spellcheck="false"
+               role="combobox" aria-expanded="false" aria-controls="country-list" />
+        <div class="combo-list" id="country-list" role="listbox"></div>
+      </div>
+    </div>
 
-  <label for="city">City-level targeting (optional)</label>
-  <select id="city">
-    <option value="">Country only</option>
-  </select>
+    <div class="field">
+      <label for="language">Interface language</label>
+      <select id="language"></select>
+    </div>
 
-  <label class="toggle-row" for="enabled">
-    <input type="checkbox" id="enabled" />
-    <span>Rewrite my Google searches</span>
-  </label>
+    <div class="field">
+      <label for="city">City <span class="field-hint">· optional</span></label>
+      <select id="city">
+        <option value="">Country only</option>
+      </select>
+    </div>
+  </main>
 
-  <p class="hint">
-    While on, every search on <b>google.com</b> in this browser returns results
-    for the selected country. Changes apply to your next search.
-  </p>
+  <footer>
+    Applies to searches on <b>google.com</b> in this browser, starting with your next search.
+  </footer>
 
   <script src="countries.js"></script>
   <script src="popup.js"></script>

@@ -1,9 +1,14 @@
+// Firefox exposes the extension API as `browser`, Chrome and Edge as `chrome`.
+const ext = globalThis.browser || globalThis.chrome;
+
 const inputEl = document.getElementById("country-input");
 const listEl = document.getElementById("country-list");
 const langEl = document.getElementById("language");
 const cityEl = document.getElementById("city");
 const enabledEl = document.getElementById("enabled");
 const statusEl = document.getElementById("status");
+const switchCardEl = document.getElementById("switch-card");
+const switchDescEl = document.getElementById("switch-desc");
 
 let selectedGl = "us";       // currently chosen country code
 let activeIndex = -1;        // highlighted item in the open list
@@ -37,6 +42,7 @@ function renderList(term) {
   filtered.forEach((c, i) => {
     const item = document.createElement("div");
     item.className = "combo-item";
+    item.setAttribute("role", "option");
     if (c.gl === selectedGl) {
       item.classList.add("active");
       activeIndex = i;
@@ -66,12 +72,14 @@ function highlight(index) {
 function openList() {
   renderList(inputEl.value === countryByGl(selectedGl).name ? "" : inputEl.value);
   listEl.classList.add("open");
+  inputEl.setAttribute("aria-expanded", "true");
   const active = listEl.querySelector(".combo-item.active");
   if (active) active.scrollIntoView({ block: "nearest" });
 }
 
 function closeList() {
   listEl.classList.remove("open");
+  inputEl.setAttribute("aria-expanded", "false");
 }
 
 function choose(gl) {
@@ -118,13 +126,13 @@ function fillCities(country, selectedCanonical) {
 /* ---------- status + persistence ---------- */
 
 function refreshStatus() {
-  if (enabledEl.checked) {
-    statusEl.textContent = "On — " + selectedGl.toUpperCase();
-    statusEl.classList.add("on");
-  } else {
-    statusEl.textContent = "Off";
-    statusEl.classList.remove("on");
-  }
+  const on = enabledEl.checked;
+  statusEl.textContent = on ? "On · " + selectedGl.toUpperCase() : "Off";
+  statusEl.classList.toggle("on", on);
+  switchCardEl.classList.toggle("on", on);
+  switchDescEl.textContent = on
+    ? "Showing results from " + countryByGl(selectedGl).name
+    : "Searches are not changed";
 }
 
 function save() {
@@ -134,7 +142,7 @@ function save() {
     hl: langEl.value,
     canonical: cityEl.value
   };
-  browser.storage.local.set({ settings });
+  ext.storage.local.set({ settings });
   refreshStatus();
 }
 
@@ -160,7 +168,9 @@ inputEl.addEventListener("keydown", (e) => {
     highlight(activeIndex - 1);
   } else if (e.key === "Enter") {
     e.preventDefault();
-    if (filtered[activeIndex]) choose(filtered[activeIndex].gl);
+    // Enter picks the highlighted match, or the top match if none is highlighted
+    const pick = filtered[activeIndex] || filtered[0];
+    if (pick) choose(pick.gl);
   } else if (e.key === "Escape") {
     inputEl.value = countryByGl(selectedGl).name;
     closeList();
@@ -182,7 +192,7 @@ enabledEl.addEventListener("change", save);
 
 /* ---------- initial load ---------- */
 
-browser.storage.local.get("settings").then((data) => {
+ext.storage.local.get("settings").then((data) => {
   const s = data.settings || { enabled: false, gl: "us", hl: "en", canonical: "" };
   selectedGl = s.gl || "us";
   const country = countryByGl(selectedGl);

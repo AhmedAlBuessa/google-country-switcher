@@ -26,8 +26,35 @@ browser.storage.onChanged.addListener((changes) => {
   if (changes.settings) {
     settings = changes.settings.newValue;
     updateBadge();
+    if (!settings.enabled || !buildUule(settings.canonical)) clearUuleCookie();
   }
 });
+
+/* Google remembers a uule location in a "UULE" cookie. Once we stop sending
+ * uule (switcher off, or "Country only"), delete it so the old location
+ * doesn't keep shaping results. Covers every cookie store (private windows,
+ * containers). firstPartyDomain: null matches cookies whether or not
+ * first-party isolation is turned on. */
+async function clearUuleCookie() {
+  const stores = await browser.cookies.getAllCookieStores();
+  for (const store of stores) {
+    const cookies = await browser.cookies.getAll({
+      name: "UULE",
+      storeId: store.id,
+      firstPartyDomain: null
+    });
+    for (const c of cookies) {
+      const host = c.domain.replace(/^\./, "");
+      if (host !== "google.com" && host !== "www.google.com") continue;
+      await browser.cookies.remove({
+        url: "https://" + host + c.path,
+        name: c.name,
+        storeId: c.storeId,
+        firstPartyDomain: c.firstPartyDomain
+      });
+    }
+  }
+}
 
 function updateBadge() {
   // Badge APIs don't exist on Firefox for Android — feature-detect first

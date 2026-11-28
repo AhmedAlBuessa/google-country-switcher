@@ -27,7 +27,6 @@ Pick a country from the toolbar popup, flip one switch, and every Google search 
 11. [Combining with a Tailscale exit node (full local fidelity)](#combining-with-a-tailscale-exit-node-full-local-fidelity)
 12. [Troubleshooting](#troubleshooting)
 13. [Privacy](#privacy)
-14. [Roadmap / ideas](#roadmap--ideas)
 
 ---
 
@@ -382,11 +381,3 @@ The extension deletes Google's `UULE` location cookie when you switch it off or 
 - It only has permission to touch `google.com` URLs, and only reads/modifies the search URL's query string.
 - Its only use of cookies is deleting Google's `UULE` location cookie on `google.com`. It never reads or sends any other cookie.
 - Your settings (country/language/city/on-off) are stored locally in the extension's own storage (`storage.local`) and never leave your machine.
-
-## Roadmap / ideas
-
-- [x] Delete Google's `UULE` cookie automatically when the switcher is disabled (prevents a stale spoofed location from lingering)
-- [ ] Keyboard shortcut to toggle on/off and cycle through favorite countries
-- [x] Chrome / Edge support (Manifest V3 port using `declarativeNetRequest`)
-- [ ] Searchable city picker backed by a larger geotargets list
-- [ ] Per-tab country (different tabs, different countries simultaneously)

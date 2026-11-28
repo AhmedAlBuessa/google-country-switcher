@@ -25,7 +25,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "google-country-switcher@vpn-gamma.local",
+      "id": "google-country-switcher@ahmedalbuessa.github.io",
       "strict_min_version": "115.0",
       "data_collection_permissions": {
         "required": ["none"]

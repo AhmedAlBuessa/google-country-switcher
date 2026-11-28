@@ -117,7 +117,7 @@ Do **not** include `.git/`, the `README.md`, previous `.zip`/`.xpi` builds, or O
 From the project folder:
 
 ```bash
-cd /Volumes/ServerDisk/Projects/google-country-switcher
+cd path/to/google-country-switcher
 
 # remove any previous build so it can't get bundled into the new one
 rm -f google-country-switcher.zip

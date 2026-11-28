@@ -4,6 +4,8 @@ A lightweight browser extension for **Firefox, Chrome and Microsoft Edge** that 
 
 Pick a country from the toolbar popup, flip one switch, and every Google search you make is transparently rewritten before it leaves the browser so that Google returns results as if you were searching from that country.
 
+**Download:** get the latest version from the [Releases page](https://github.com/AhmedAlBuessa/google-country-switcher/releases/latest). The Firefox `.xpi` is signed by Mozilla and installs in one click. See [Installation](#installation).
+
 ---
 
 ## Table of contents
@@ -14,9 +16,10 @@ Pick a country from the toolbar popup, flip one switch, and every Google search 
 4. [Project structure](#project-structure)
 5. [Packaging (building the .zip / .xpi)](#packaging-building-the-zip--xpi)
 6. [Installation](#installation)
-   - [Temporary install (testing)](#temporary-install-testing)
-   - [Permanent install](#permanent-install)
+   - [Firefox (signed download)](#firefox-signed-download)
    - [Chrome and Edge](#chrome-and-edge)
+   - [Temporary install (testing)](#temporary-install-testing)
+   - [Signing your own Firefox build](#signing-your-own-firefox-build)
 7. [Usage](#usage)
 8. [Adding or editing countries and cities](#adding-or-editing-countries-and-cities)
 9. [The uule parameter explained](#the-uule-parameter-explained)
@@ -183,7 +186,7 @@ You should see the six files at the top level and **no** `google-country-switche
 
 An `.xpi` is literally a ZIP with a different extension. You have two routes:
 
-**Mozilla signing (for normal Firefox)** — upload the `.zip` to <https://addons.mozilla.org/developers/> as an **unlisted / "On your own"** add-on. Mozilla validates and signs it, and you download the finished `.xpi`. Regular Firefox will only install signed `.xpi` files, so this is the route for everyday use. (See [Permanent install](#permanent-install) for the click-by-click.)
+**Mozilla signing (for normal Firefox)** — upload the `.zip` to <https://addons.mozilla.org/developers/> as an **unlisted / "On your own"** add-on. Mozilla validates and signs it, and you download the finished `.xpi`. Regular Firefox will only install signed `.xpi` files, so this is the route for everyday use. (See [Signing your own Firefox build](#signing-your-own-firefox-build) for the click-by-click.)
 
 **Self-made .xpi (unsigned)** — just rename the archive:
 
@@ -199,6 +202,28 @@ Mozilla rejects a re-upload that reuses an existing version number, and so do th
 
 ## Installation
 
+### Firefox (signed download)
+
+The easiest way, and the one most people want. The `.xpi` on the Releases page is signed by Mozilla, so it installs permanently in regular Firefox.
+
+1. Download `google-country-switcher-firefox.xpi` from the [latest release](https://github.com/AhmedAlBuessa/google-country-switcher/releases/latest).
+2. Open it in Firefox (or drag it onto a Firefox window) and click **Add**.
+3. Pin the globe icon from the extensions (puzzle piece) menu so it stays in the toolbar.
+
+It stays installed after Firefox restarts. To update, install the `.xpi` from a newer release the same way.
+
+### Chrome and Edge
+
+Chrome and Edge install extensions from an unpacked folder:
+
+1. Download `google-country-switcher-chromium.zip` from the [latest release](https://github.com/AhmedAlBuessa/google-country-switcher/releases/latest) and unzip it to a folder you'll keep (or run `./build.sh` and use `dist/chromium`).
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
+3. Turn on **Developer mode** (top right in Chrome, left sidebar in Edge).
+4. Click **Load unpacked** and select the unzipped folder.
+5. Pin the globe icon from the extensions (puzzle piece) menu so it stays in the toolbar.
+
+Keep the folder where it is: the browser loads the extension from it every time it starts. To publish it for everyone instead, upload the same zip to the [Chrome Web Store](https://chrome.google.com/webstore/devconsole) or [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/).
+
 ### Temporary install (testing)
 
 Good for trying it out; removed when Firefox restarts. No packaging needed for this.
@@ -208,11 +233,13 @@ Good for trying it out; removed when Firefox restarts. No packaging needed for t
 3. Select `manifest.json` from this folder
 4. The globe icon appears in the toolbar
 
-### Permanent install
+### Signing your own Firefox build
 
-Regular Firefox only runs **signed** extensions, so pick one of these:
+Only needed if you changed the code. Regular Firefox only runs **signed** extensions, so pick one of these.
 
-**Option A — self-sign via Mozilla (recommended, free, ~10 minutes)**
+First change the add-on `id` in `manifest.json` (under `browser_specific_settings.gecko`) to one of your own, such as `google-country-switcher@yourname.github.io`. Mozilla ties each ID to a single account, so it won't sign this project's ID for anyone else.
+
+**Option A — self-sign via Mozilla (free, ~10 minutes)**
 
 1. Build the `.zip` as described in [Packaging](#packaging-building-the-zip--xpi).
 2. Create a free developer account at <https://addons.mozilla.org/developers/>
@@ -221,6 +248,14 @@ Regular Firefox only runs **signed** extensions, so pick one of these:
 5. Automated validation runs. Warnings are fine; only **errors** block signing.
 6. Download the signed `.xpi` from your developer dashboard (**Manage Status & Versions** → the version → **Download**) and open it in Firefox → it installs permanently.
 
+From the command line, the same signing can be done with Mozilla's `web-ext` tool, using API keys from <https://addons.mozilla.org/developers/addon/api/key/>:
+
+```bash
+./build.sh
+WEB_EXT_API_KEY="user:…" WEB_EXT_API_SECRET="…" \
+  npx web-ext sign --source-dir dist/firefox --channel unlisted --artifacts-dir dist/signed
+```
+
 **Option B — Firefox Developer Edition / Nightly / ESR**
 
 These builds allow unsigned extensions:
@@ -228,18 +263,6 @@ These builds allow unsigned extensions:
 1. Go to `about:config` and set `xpinstall.signatures.required` → `false`
 2. Build the archive and rename it to `google-country-switcher.xpi`
 3. Open the `.xpi` in Firefox and confirm the install.
-
-### Chrome and Edge
-
-Chrome and Edge install extensions from an unpacked folder:
-
-1. Run `./build.sh` (or download `google-country-switcher-chromium.zip` from the [latest release](https://github.com/AhmedAlBuessa/google-country-switcher/releases/latest) and unzip it).
-2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
-3. Turn on **Developer mode** (top right in Chrome, left sidebar in Edge).
-4. Click **Load unpacked** and select the `dist/chromium` folder (or the folder you unzipped).
-5. Pin the globe icon from the extensions (puzzle piece) menu so it stays in the toolbar.
-
-Keep the folder where it is: the browser loads the extension from it every time it starts. To publish it for everyone instead, upload the same zip to the [Chrome Web Store](https://chrome.google.com/webstore/devconsole) or [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/).
 
 ## Usage
 
